@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Life Planner - Connection test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#f4f6f9;color:#172235;font:16px/1.5 system-ui,sans-serif}main{max-width:500px;margin:8vh auto;padding:28px;background:white;border:1px solid #dce2ea;border-radius:14px}h1{font-size:25px;margin:0 0 10px}label{display:block;font-weight:600;margin-top:22px}input,button{width:100%;font:inherit;padding:12px;margin-top:8px;border-radius:7px;border:1px solid #a8b4c4}button{background:#183952;color:white;border:0;font-weight:600;cursor:pointer}button:disabled{opacity:.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6f9;padding:14px;border-radius:7px;min-height:54px}small{color:#526174}
+</style>
+</head>
+<body><main>
+<h1>Life Planner</h1><p>Browser connection test. No calendar data will be read or changed.</p>
+<form id="test" autocomplete="off"><label for="key">Shared access key</label><input id="key" type="password" required pattern="[a-f0-9]{64}" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="run" type="submit">Test connection</button></form>
+<pre id="result" role="status" aria-live="polite">Ready.</pre><small>The key is sent to your Apps Script endpoint over HTTPS. It is not saved by this test page.</small>
+</main><script>
+'use strict';
+const endpoint='https://script.google.com/macros/s/AKfycbyA_R6xRyTT0ltIwElQqdLmLl_ybdSG_QI7pUaGpUbZewCfZQ3HFQ9_fpvJWuVWpqSw0A/exec';
+const form=document.getElementById('test'),input=document.getElementById('key'),button=document.getElementById('run'),result=document.getElementById('result');
+async function ping(key){
+  const response=await fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'ping',key})});
+  if(!response.ok) throw new Error('HTTP '+response.status);
+  return response.json();
+}
+form.addEventListener('submit',async e=>{
+  e.preventDefault();let key=input.value;input.value='';button.disabled=true;result.textContent='Testing unauthorised access…';
+  try{
+    const denied=await ping('wrong');
+    if(denied.ok!==false||denied.error!=='Access denied') throw new Error('Incorrect key was not rejected as expected');
+    result.textContent='Incorrect key: PASSED\nTesting authorised access…';
+    const allowed=await ping(key);
+    if(allowed.ok!==true||allowed.message!=='Authorised') throw new Error('Correct key was not accepted');
+    result.textContent='Incorrect key: PASSED\nCorrect key: PASSED\nBrowser connection: PASSED';
+  }catch(err){result.textContent+='\nFAILED: '+err.message;}finally{key='';button.disabled=false;}
+});
+</script></body></html>
